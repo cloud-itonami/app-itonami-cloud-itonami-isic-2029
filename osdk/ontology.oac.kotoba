@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-2029
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.adhesiveplantoperations.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-2029")
+  (:iri-base "https://itonami.cloud/ns/adhesive-plant-operations#")
+
+  (class :adhesive-plant-operations/ProductionBatch
+    (:extends [:kotoba/Resource])
+    (:implements [:adhesive-plant-operations/DomainGovernedArtifact])
+    (:primary-key :adhesive-plant-operations/batchId)
+    (:required [:adhesive-plant-operations/batchId :adhesive-plant-operations/productType :adhesive-plant-operations/weightKg :adhesive-plant-operations/outputViscosity :adhesive-plant-operations/outputPurity :adhesive-plant-operations/startedAt :adhesive-plant-operations/completedAt :adhesive-plant-operations/entryId])
+    (:invariant "A ProductionBatch must transition through startedAt → completedAt → isApproved in strict order; no batch may be approved before completion.")
+    (:meaning "governor"))
+
+  (class :adhesive-plant-operations/ReactorEquipment
+    (:extends [:kotoba/Resource])
+    (:implements [:adhesive-plant-operations/DomainGovernedArtifact])
+    (:primary-key :adhesive-plant-operations/equipmentId)
+    (:required [:adhesive-plant-operations/equipmentId :adhesive-plant-operations/equipmentName :adhesive-plant-operations/lastMaintenanceAt :adhesive-plant-operations/nextScheduledMaintenanceAt :adhesive-plant-operations/operationalStatus :adhesive-plant-operations/isCalibrated :adhesive-plant-operations/batchId :adhesive-plant-operations/operatorId])
+    (:invariant "A ReactorEquipment must not be used for production if nextScheduledMaintenanceAt has passed without lastMaintenanceAt being updated.")
+    (:meaning "invariant"))
+
+  (class :adhesive-plant-operations/SafetyConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:adhesive-plant-operations/DomainGovernedArtifact])
+    (:primary-key :adhesive-plant-operations/concernId)
+    (:required [:adhesive-plant-operations/concernId :adhesive-plant-operations/severityLevel :adhesive-plant-operations/description :adhesive-plant-operations/reportedAt :adhesive-plant-operations/resolvedAt :adhesive-plant-operations/isResolved :adhesive-plant-operations/batchId])
+    (:invariant "A SafetyConcern with severityLevel 'critical' or 'high' must be resolved within 24 hours of reportedAt or the plant operations governor must")
+    (:meaning "governor"))
+
+  (class :adhesive-plant-operations/ShipmentOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:adhesive-plant-operations/DomainGovernedArtifact])
+    (:primary-key :adhesive-plant-operations/orderId)
+    (:required [:adhesive-plant-operations/orderId :adhesive-plant-operations/destinationRegion :adhesive-plant-operations/totalWeightKg :adhesive-plant-operations/dispatchedAt :adhesive-plant-operations/receivedAt :adhesive-plant-operations/isDelivered :adhesive-plant-operations/batchId])
+    (:invariant "An AuditLedgerEntry is append-only; once recordedAt is set, no property of that entry may be modified or deleted.")
+    (:meaning "invariant"))
+
+  (class :adhesive-plant-operations/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:adhesive-plant-operations/DomainGovernedArtifact])
+    (:primary-key :adhesive-plant-operations/entryId)
+    (:required [:adhesive-plant-operations/entryId :adhesive-plant-operations/actionType :adhesive-plant-operations/actorIdentity :adhesive-plant-operations/recordedAt :adhesive-plant-operations/payloadHash])
+    (:invariant "Only an OperatorProfile with isActive=true and certificationLevel 'advanced' or 'master' may execute actionTypes targeting SafetyConcern or")
+    (:meaning "invariant"))
+
+  (class :adhesive-plant-operations/OperatorProfile
+    (:extends [:kotoba/Resource])
+    (:implements [:adhesive-plant-operations/DomainGovernedArtifact])
+    (:primary-key :adhesive-plant-operations/operatorId)
+    (:required [:adhesive-plant-operations/operatorId :adhesive-plant-operations/displayName :adhesive-plant-operations/certificationLevel :adhesive-plant-operations/registeredAt :adhesive-plant-operations/isActive])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A qualified human operator who runs the plant operations actor, holding identity credentials and operational authority."))
+
+  (relation :adhesive-plant-operations/batchUsesEquipment
+    (:from :adhesive-plant-operations/ProductionBatch)
+    (:to :adhesive-plant-operations/ReactorEquipment)
+    (:foreign-key :adhesive-plant-operations/batchId))
+
+  (relation :adhesive-plant-operations/batchHasSafetyConcern
+    (:from :adhesive-plant-operations/ProductionBatch)
+    (:to :adhesive-plant-operations/SafetyConcern)
+    (:foreign-key :adhesive-plant-operations/batchId))
+
+  (relation :adhesive-plant-operations/batchFulfillsOrder
+    (:from :adhesive-plant-operations/ProductionBatch)
+    (:to :adhesive-plant-operations/ShipmentOrder)
+    (:foreign-key :adhesive-plant-operations/batchId))
+
+  (relation :adhesive-plant-operations/operatorManagesEquipment
+    (:from :adhesive-plant-operations/OperatorProfile)
+    (:to :adhesive-plant-operations/ReactorEquipment)
+    (:foreign-key :adhesive-plant-operations/operatorId))
+
+  (relation :adhesive-plant-operations/ledgerRecordsAction
+    (:from :adhesive-plant-operations/AuditLedgerEntry)
+    (:to :adhesive-plant-operations/ProductionBatch)
+    (:foreign-key :adhesive-plant-operations/entryId))
+
+  (action :adhesive-plant-operations/log-production-batch
+    (:target :adhesive-plant-operations/ProductionBatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create or update a production batch record with product-type, weight, viscosity, and purity test data from the plant floor."))
+
+  (action :adhesive-plant-operations/schedule-equipment-maintenance
+    (:target :adhesive-plant-operations/ReactorEquipment)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Set or update the next scheduled maintenance timestamp for a reactor or mixing-line equipment unit."))
+
+  (action :adhesive-plant-operations/flag-safety-concern
+    (:target :adhesive-plant-operations/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Raise a new safety concern with severity classification and description for investigation by the plant operations governor."))
+
+  (action :adhesive-plant-operations/dispatch-shipment-order
+    (:target :adhesive-plant-operations/ShipmentOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark a shipment order as dispatched, linking it to one or more completed production batches."))
+
+  (action :adhesive-plant-operations/append-audit-entry
+    (:target :adhesive-plant-operations/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable entry to the append-only audit ledger recording a state transition or governance decision."))
+
+  (action :adhesive-plant-operations/resolve-safety-concern
+    (:target :adhesive-plant-operations/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark a safety concern as resolved with a resolution timestamp after investigation and corrective action."))
+
+)
