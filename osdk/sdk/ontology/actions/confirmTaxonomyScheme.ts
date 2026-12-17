@@ -8,17 +8,23 @@ import type {
 } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 
-export namespace resolveSafetyConcern {
+export namespace confirmTaxonomyScheme {
   // Represents the definition of the parameters for the action
   export type ParamsDefinition = {
-    batchId: {
-      displayName: 'BatchId';
+    canonicalParentScheme: {
+      displayName: 'CanonicalParentScheme';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
+    };
+    canonicalTargetId: {
+      displayName: 'CanonicalTargetId';
       multiplicity: false;
       nullable: true;
       type: 'string';
     };
-    concernId: {
-      displayName: 'ConcernId';
+    codebookDigest: {
+      displayName: 'CodebookDigest';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -28,12 +34,6 @@ export namespace resolveSafetyConcern {
       multiplicity: false;
       nullable: false;
       type: 'timestamp';
-    };
-    description: {
-      displayName: 'Description';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
     };
     egressPermitted: {
       displayName: 'EgressPermitted';
@@ -53,26 +53,32 @@ export namespace resolveSafetyConcern {
       nullable: false;
       type: 'string';
     };
-    isResolved: {
-      displayName: 'IsResolved';
+    ontologyVerificationState: {
+      displayName: 'OntologyVerificationState';
       multiplicity: false;
       nullable: true;
-      type: 'boolean';
+      type: 'string';
     };
-    reportedAt: {
-      displayName: 'ReportedAt';
+    repositoryAnchorId: {
+      displayName: 'RepositoryAnchorId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    revisionLabel: {
+      displayName: 'RevisionLabel';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    schemeCode: {
+      displayName: 'SchemeCode';
       multiplicity: false;
       nullable: false;
-      type: 'timestamp';
+      type: 'string';
     };
-    resolvedAt: {
-      displayName: 'ResolvedAt';
-      multiplicity: false;
-      nullable: true;
-      type: 'timestamp';
-    };
-    severityLevel: {
-      displayName: 'SeverityLevel';
+    schemeEntryId: {
+      displayName: 'SchemeEntryId';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -92,16 +98,16 @@ export namespace resolveSafetyConcern {
   };
 
   /**
-   * Mark a safety concern as resolved with a resolution timestamp after investigation and corrective action.
+   * Confirm ISIC-2029 scheme linkage to itonami .kotoba with VALIDATE_ONLY dry-run.
    */
   export interface Params {
-    readonly batchId?: ActionParam.PrimitiveType<'string'> | null;
+    readonly canonicalParentScheme: ActionParam.PrimitiveType<'string'>;
 
-    readonly concernId: ActionParam.PrimitiveType<'string'>;
+    readonly canonicalTargetId?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly codebookDigest: ActionParam.PrimitiveType<'string'>;
 
     readonly createdAt: ActionParam.PrimitiveType<'timestamp'>;
-
-    readonly description: ActionParam.PrimitiveType<'string'>;
 
     readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
 
@@ -109,13 +115,15 @@ export namespace resolveSafetyConcern {
 
     readonly governanceStatus: ActionParam.PrimitiveType<'string'>;
 
-    readonly isResolved?: ActionParam.PrimitiveType<'boolean'> | null;
+    readonly ontologyVerificationState?: ActionParam.PrimitiveType<'string'> | null;
 
-    readonly reportedAt: ActionParam.PrimitiveType<'timestamp'>;
+    readonly repositoryAnchorId?: ActionParam.PrimitiveType<'string'> | null;
 
-    readonly resolvedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
+    readonly revisionLabel?: ActionParam.PrimitiveType<'string'> | null;
 
-    readonly severityLevel: ActionParam.PrimitiveType<'string'>;
+    readonly schemeCode: ActionParam.PrimitiveType<'string'>;
+
+    readonly schemeEntryId: ActionParam.PrimitiveType<'string'>;
 
     readonly updatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
 
@@ -125,69 +133,70 @@ export namespace resolveSafetyConcern {
   // Represents a fqn of the action
   export interface Signatures {
     /**
-     * Mark a safety concern as resolved with a resolution timestamp after investigation and corrective action.
+     * Confirm ISIC-2029 scheme linkage to itonami .kotoba with VALIDATE_ONLY dry-run.
      */
     applyAction<OP extends ApplyActionOptions>(
-      args: resolveSafetyConcern.Params,
+      args: confirmTaxonomyScheme.Params,
       options?: OP,
     ): Promise<ActionReturnTypeForOptions<OP>>;
 
     batchApplyAction<OP extends ApplyBatchActionOptions>(
-      args: ReadonlyArray<resolveSafetyConcern.Params>,
+      args: ReadonlyArray<confirmTaxonomyScheme.Params>,
       options?: OP,
     ): Promise<ActionReturnTypeForOptions<OP>>;
   }
 }
 
 /**
- * Mark a safety concern as resolved with a resolution timestamp after investigation and corrective action.
+ * Confirm ISIC-2029 scheme linkage to itonami .kotoba with VALIDATE_ONLY dry-run.
  *
  * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
  * can change the behavior of the applied action. If prefills are configured, null prevents them
  * from being applied. If a parameter modifies an object's property, null will clear the data from
  * the object, whereas undefined would not modify that property._
- * @param {ActionParam.PrimitiveType<"string">} [batchId]
- * @param {ActionParam.PrimitiveType<"string">} concernId
+ * @param {ActionParam.PrimitiveType<"string">} canonicalParentScheme
+ * @param {ActionParam.PrimitiveType<"string">} [canonicalTargetId]
+ * @param {ActionParam.PrimitiveType<"string">} codebookDigest
  * @param {ActionParam.PrimitiveType<"timestamp">} createdAt
- * @param {ActionParam.PrimitiveType<"string">} description
  * @param {ActionParam.PrimitiveType<"boolean">} egressPermitted
  * @param {ActionParam.PrimitiveType<"string">} executionMode
  * @param {ActionParam.PrimitiveType<"string">} governanceStatus
- * @param {ActionParam.PrimitiveType<"boolean">} [isResolved]
- * @param {ActionParam.PrimitiveType<"timestamp">} reportedAt
- * @param {ActionParam.PrimitiveType<"timestamp">} [resolvedAt]
- * @param {ActionParam.PrimitiveType<"string">} severityLevel
+ * @param {ActionParam.PrimitiveType<"string">} [ontologyVerificationState]
+ * @param {ActionParam.PrimitiveType<"string">} [repositoryAnchorId]
+ * @param {ActionParam.PrimitiveType<"string">} [revisionLabel]
+ * @param {ActionParam.PrimitiveType<"string">} schemeCode
+ * @param {ActionParam.PrimitiveType<"string">} schemeEntryId
  * @param {ActionParam.PrimitiveType<"timestamp">} [updatedAt]
  * @param {ActionParam.PrimitiveType<"string">} validationDigest
  */
-export interface resolveSafetyConcern extends ActionDefinition<resolveSafetyConcern.Signatures> {
+export interface confirmTaxonomyScheme extends ActionDefinition<confirmTaxonomyScheme.Signatures> {
   __DefinitionMetadata?: {
-    apiName: 'resolveSafetyConcern';
-    description: 'Mark a safety concern as resolved with a resolution timestamp after investigation and corrective action.';
-    displayName: 'Resolve Safety Concern';
+    apiName: 'confirmTaxonomyScheme';
+    description: 'Confirm ISIC-2029 scheme linkage to itonami .kotoba with VALIDATE_ONLY dry-run.';
+    displayName: 'Confirm Taxonomy Scheme';
     modifiedEntities: {
-      SafetyConcern: {
+      Isic2029SchemeEntry: {
         created: true;
         modified: false;
       };
     };
-    parameters: resolveSafetyConcern.ParamsDefinition;
-    rid: 'ri.action.resolve-safety-concern';
+    parameters: confirmTaxonomyScheme.ParamsDefinition;
+    rid: 'ri.action.confirm-taxonomy-scheme';
     status: 'ACTIVE';
     type: 'action';
-    unsanitizedApiName: 'resolve-safety-concern';
+    unsanitizedApiName: 'confirm-taxonomy-scheme';
 
-    signatures: resolveSafetyConcern.Signatures;
+    signatures: confirmTaxonomyScheme.Signatures;
   };
-  apiName: 'resolveSafetyConcern';
+  apiName: 'confirmTaxonomyScheme';
   type: 'action';
-  unsanitizedApiName: 'resolve-safety-concern';
+  unsanitizedApiName: 'confirm-taxonomy-scheme';
   osdkMetadata: typeof $osdkMetadata;
 }
 
-export const resolveSafetyConcern: resolveSafetyConcern = {
-  apiName: 'resolveSafetyConcern',
+export const confirmTaxonomyScheme: confirmTaxonomyScheme = {
+  apiName: 'confirmTaxonomyScheme',
   type: 'action',
-  unsanitizedApiName: 'resolve-safety-concern',
+  unsanitizedApiName: 'confirm-taxonomy-scheme',
   osdkMetadata: $osdkMetadata,
 };
